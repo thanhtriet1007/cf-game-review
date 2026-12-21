@@ -9,6 +9,9 @@ import {
   Settings,
   Brain,
   Globe,
+  Cpu,
+  Clock,
+  HardDrive,
 } from 'lucide-react';
 import {
   MOVE_CLASSIFICATIONS,
@@ -20,6 +23,7 @@ import { getStrings } from '@/core/i18n';
 import { exportReviewToMarkdown } from '@/core/export/markdown';
 import { AccuracyGauge } from './AccuracyGauge';
 import { MoveBadge } from './MoveBadge';
+import { CoachAvatar } from './CoachAvatar';
 import { CodeReplayPane } from './CodeReplayPane';
 import { EvalGraph } from './EvalGraph';
 
@@ -66,35 +70,43 @@ export const GameReviewOverlay: React.FC<GameReviewOverlayProps> = ({
     }
   };
 
+  const totalMoves = Math.max(1, review.moves.length);
+
   return (
     <div
-      className="fixed inset-0 z-[2147483640] bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5"
+      className="fixed inset-0 z-[2147483640] bg-black/80 backdrop-blur-md flex items-center justify-center p-2.5 sm:p-5"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-[1280px] max-h-[92vh] bg-chess-bg text-chess-text border border-chess-border rounded-2xl shadow-2xl flex flex-col overflow-hidden">
+      <div className="w-full max-w-[1320px] max-h-[93vh] bg-chess-bg text-chess-text border border-chess-border rounded-2xl shadow-2xl flex flex-col overflow-hidden">
+        {/* Chess.com Accent Top Stripe */}
+        <div className="h-1 w-full bg-gradient-to-r from-chess-accent via-chess-brilliant to-chess-great shrink-0" />
+
         {/* TOP HEADER */}
         <div className="bg-chess-surface border-b border-chess-border px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-col gap-1 min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-lg">♟️</span>
-              <h2 className="text-base sm:text-lg font-extrabold tracking-tight text-chess-text truncate">
-                {review.problem.contestId}
-                {review.problem.index}. {review.problem.name}
-              </h2>
-              {review.problem.rating && (
-                <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-chess-bg border border-chess-border text-chess-muted">
-                  *{review.problem.rating}
+          <div className="flex items-center gap-3 min-w-0">
+            <CoachAvatar accentColor="#81b64c" size={40} />
+            <div className="flex flex-col gap-0.5 min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h2 className="text-base sm:text-lg font-extrabold tracking-tight text-chess-text truncate">
+                  {review.problem.contestId}
+                  {review.problem.index}. {review.problem.name}
+                </h2>
+                {review.problem.rating && (
+                  <span className="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-chess-bg border border-chess-border text-chess-inaccuracy">
+                    *{review.problem.rating}
+                  </span>
+                )}
+                <span className="inline-flex items-center gap-1 text-[11px] font-mono px-2 py-0.5 rounded-full bg-chess-bg border border-chess-border/70 text-chess-muted">
+                  <Cpu className="w-3 h-3 text-chess-brilliant" />
+                  {review.modelUsed}
                 </span>
-              )}
-              <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-chess-bg text-chess-muted">
-                {review.modelUsed}
-              </span>
+              </div>
+              <p className="text-xs text-chess-muted truncate">
+                {review.headline}
+              </p>
             </div>
-            <p className="text-xs text-chess-muted truncate">
-              {review.headline}
-            </p>
           </div>
 
           <div className="flex items-center gap-3 flex-wrap">
@@ -108,7 +120,7 @@ export const GameReviewOverlay: React.FC<GameReviewOverlayProps> = ({
               <button
                 type="button"
                 onClick={() => onChangeLocale(locale === 'vi' ? 'en' : 'vi')}
-                className="inline-flex items-center gap-1 px-2.5 py-2 rounded-lg bg-chess-bg border border-chess-border text-xs font-bold text-chess-text hover:bg-chess-elevated transition"
+                className="inline-flex items-center gap-1 px-2.5 py-2 rounded-lg bg-chess-bg border border-chess-border text-xs font-bold text-chess-text hover:bg-chess-elevated transition cursor-pointer"
                 title="Toggle VI / EN"
               >
                 <Globe className="w-3.5 h-3.5" />
@@ -118,7 +130,7 @@ export const GameReviewOverlay: React.FC<GameReviewOverlayProps> = ({
               <button
                 type="button"
                 onClick={handleCopyMarkdown}
-                className="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg bg-chess-bg border border-chess-border text-xs font-semibold text-chess-text hover:bg-chess-elevated transition"
+                className="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg bg-chess-bg border border-chess-border text-xs font-semibold text-chess-text hover:bg-chess-elevated transition cursor-pointer"
                 title={strings.overlay.exportMarkdown}
               >
                 {copied ? (
@@ -136,7 +148,7 @@ export const GameReviewOverlay: React.FC<GameReviewOverlayProps> = ({
               <button
                 type="button"
                 onClick={onReAnalyze}
-                className="p-2 rounded-lg bg-chess-bg border border-chess-border text-chess-muted hover:text-chess-text hover:bg-chess-elevated transition"
+                className="p-2 rounded-lg bg-chess-bg border border-chess-border text-chess-muted hover:text-chess-text hover:bg-chess-elevated transition cursor-pointer"
                 title={strings.overlay.reAnalyze}
               >
                 <RefreshCw className="w-4 h-4" />
@@ -145,7 +157,7 @@ export const GameReviewOverlay: React.FC<GameReviewOverlayProps> = ({
               <button
                 type="button"
                 onClick={onOpenSettings}
-                className="p-2 rounded-lg bg-chess-bg border border-chess-border text-chess-muted hover:text-chess-text hover:bg-chess-elevated transition"
+                className="p-2 rounded-lg bg-chess-bg border border-chess-border text-chess-muted hover:text-chess-text hover:bg-chess-elevated transition cursor-pointer"
                 title={strings.overlay.openSettings}
               >
                 <Settings className="w-4 h-4" />
@@ -154,7 +166,7 @@ export const GameReviewOverlay: React.FC<GameReviewOverlayProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="p-2 rounded-lg bg-chess-bg border border-chess-border text-chess-muted hover:text-white hover:bg-chess-blunder/80 transition"
+                className="p-2 rounded-lg bg-chess-bg border border-chess-border text-chess-muted hover:text-white hover:bg-chess-blunder/80 transition cursor-pointer"
                 title={strings.overlay.close}
               >
                 <X className="w-4 h-4" />
@@ -164,9 +176,9 @@ export const GameReviewOverlay: React.FC<GameReviewOverlayProps> = ({
         </div>
 
         {/* MOVE COUNTS STRIP + TABS */}
-        <div className="bg-chess-bg border-b border-chess-border px-5 py-2.5 flex flex-wrap items-center justify-between gap-3">
+        <div className="bg-[#211f1d] border-b border-chess-border px-5 py-2.5 flex flex-wrap items-center justify-between gap-3">
           {/* Tabs */}
-          <div className="flex items-center gap-1.5 bg-chess-surface p-1 rounded-xl border border-chess-border">
+          <div className="flex items-center gap-1 bg-chess-surface p-1 rounded-xl border border-chess-border">
             {(
               [
                 ['replay', strings.overlay.replayTab],
@@ -178,7 +190,7 @@ export const GameReviewOverlay: React.FC<GameReviewOverlayProps> = ({
                 key={id}
                 type="button"
                 onClick={() => setTab(id)}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition ${
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition cursor-pointer ${
                   tab === id
                     ? 'bg-chess-accent text-white shadow'
                     : 'text-chess-muted hover:text-chess-text'
@@ -190,12 +202,13 @@ export const GameReviewOverlay: React.FC<GameReviewOverlayProps> = ({
           </div>
 
           {/* Move Breakdown Pills */}
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
             {MOVE_CLASSIFICATIONS.filter((k) => (review.moveCounts[k] ?? 0) > 0).map(
               (k) => (
                 <div
                   key={k}
-                  className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-chess-surface border border-chess-border text-xs font-bold"
+                  title={`${strings.moves[k].label}: ${review.moveCounts[k]}`}
+                  className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-chess-surface border border-chess-border text-xs font-extrabold"
                 >
                   <MoveBadge classification={k} size="xs" showLabel={false} />
                   <span style={{ color: MOVE_META[k].color }}>
@@ -208,7 +221,7 @@ export const GameReviewOverlay: React.FC<GameReviewOverlayProps> = ({
         </div>
 
         {/* MAIN BODY */}
-        <div className="cfgr-scroll flex-1 overflow-y-auto p-5">
+        <div className="cfgr-scroll flex-1 overflow-y-auto p-4 sm:p-5">
           {tab === 'replay' && (
             <CodeReplayPane
               sourceCode={review.submission.sourceCode ?? ''}
@@ -227,21 +240,24 @@ export const GameReviewOverlay: React.FC<GameReviewOverlayProps> = ({
 
           {tab === 'summary' && (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-              {/* Summary + Complexity */}
+              {/* Left Column: Summary + Complexity + Habits */}
               <div className="lg:col-span-7 flex flex-col gap-4">
-                <div className="bg-chess-surface border border-chess-border rounded-xl p-4">
-                  <h3 className="text-base font-extrabold text-chess-text mb-2">
-                    {review.headline}
-                  </h3>
-                  <p className="text-sm text-chess-muted leading-relaxed whitespace-pre-line">
-                    {review.overallSummary}
-                  </p>
+                <div className="bg-chess-surface border border-chess-border rounded-xl p-5 flex items-start gap-3.5">
+                  <CoachAvatar accentColor="#1baca6" size={44} />
+                  <div className="flex-1 min-w-0">
+                    <h3 className="text-base font-extrabold text-chess-text mb-1.5">
+                      {review.headline}
+                    </h3>
+                    <p className="text-sm text-chess-muted leading-relaxed whitespace-pre-line">
+                      {review.overallSummary}
+                    </p>
+                  </div>
                 </div>
 
                 {/* Complexity Comparison */}
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="bg-chess-surface border border-chess-border rounded-xl p-4">
-                    <div className="text-[11px] uppercase tracking-wider font-bold text-chess-muted mb-1">
+                    <div className="text-[11px] uppercase tracking-wider font-extrabold text-chess-muted mb-2">
                       {strings.overlay.yourComplexity}
                     </div>
                     <div className="text-base font-mono font-bold text-chess-text">
@@ -250,18 +266,24 @@ export const GameReviewOverlay: React.FC<GameReviewOverlayProps> = ({
                     <div className="text-xs font-mono text-chess-muted mt-0.5">
                       Space: {review.yourSpaceComplexity}
                     </div>
-                    <div className="text-[11px] text-chess-muted mt-2">
-                      {review.submission.timeConsumedMillis}ms ·{' '}
-                      {(
-                        review.submission.memoryConsumedBytes /
-                        (1024 * 1024)
-                      ).toFixed(2)}
-                      MB
+                    <div className="flex items-center gap-3 text-[11px] text-chess-muted mt-3 pt-2 border-t border-chess-border/60">
+                      <span className="inline-flex items-center gap-1">
+                        <Clock className="w-3 h-3" />
+                        {review.submission.timeConsumedMillis}ms
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <HardDrive className="w-3 h-3" />
+                        {(
+                          review.submission.memoryConsumedBytes /
+                          (1024 * 1024)
+                        ).toFixed(2)}
+                        MB
+                      </span>
                     </div>
                   </div>
 
                   <div className="bg-chess-surface border border-chess-brilliant/40 rounded-xl p-4">
-                    <div className="text-[11px] uppercase tracking-wider font-bold text-chess-brilliant mb-1">
+                    <div className="text-[11px] uppercase tracking-wider font-extrabold text-chess-brilliant mb-2">
                       {strings.overlay.optimalComplexity}
                     </div>
                     <div className="text-base font-mono font-bold text-chess-text">
@@ -270,8 +292,21 @@ export const GameReviewOverlay: React.FC<GameReviewOverlayProps> = ({
                     <div className="text-xs font-mono text-chess-muted mt-0.5">
                       Space: {review.optimalSpaceComplexity}
                     </div>
-                    <div className="text-[11px] text-chess-muted mt-2">
-                      {review.problem.tags.join(' · ') || 'Codeforces'}
+                    <div className="flex flex-wrap gap-1.5 mt-3 pt-2 border-t border-chess-border/60">
+                      {review.problem.tags.length > 0 ? (
+                        review.problem.tags.map((tag) => (
+                          <span
+                            key={tag}
+                            className="text-[10px] px-2 py-0.5 rounded bg-chess-bg text-chess-muted font-medium"
+                          >
+                            {tag}
+                          </span>
+                        ))
+                      ) : (
+                        <span className="text-[11px] text-chess-muted">
+                          Codeforces
+                        </span>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -279,7 +314,7 @@ export const GameReviewOverlay: React.FC<GameReviewOverlayProps> = ({
                 {/* Habits */}
                 {review.habitsDetected.length > 0 && (
                   <div className="bg-chess-surface border border-chess-border rounded-xl p-4">
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-chess-muted mb-2.5">
+                    <h4 className="text-xs font-extrabold uppercase tracking-wider text-chess-muted mb-2.5">
                       {strings.overlay.habitsTitle}
                     </h4>
                     <div className="flex flex-wrap gap-2">
@@ -301,7 +336,7 @@ export const GameReviewOverlay: React.FC<GameReviewOverlayProps> = ({
                     <button
                       type="button"
                       onClick={() => setShowThinking((v) => !v)}
-                      className="w-full flex items-center justify-between px-4 py-2.5 text-xs font-bold text-chess-muted hover:text-chess-text"
+                      className="w-full flex items-center justify-between px-4 py-2.5 text-xs font-bold text-chess-muted hover:text-chess-text cursor-pointer"
                     >
                       <span className="flex items-center gap-1.5">
                         <Brain className="w-4 h-4" />
@@ -310,7 +345,7 @@ export const GameReviewOverlay: React.FC<GameReviewOverlayProps> = ({
                       <span>{showThinking ? '▾' : '▸'}</span>
                     </button>
                     {showThinking && (
-                      <pre className="cfgr-scroll max-h-60 overflow-auto bg-chess-bg p-3.5 text-[11px] font-mono text-chess-muted whitespace-pre-wrap border-t border-chess-border">
+                      <pre className="cfgr-scroll max-h-60 overflow-auto bg-[#1b1917] p-3.5 text-[11px] font-mono text-chess-muted whitespace-pre-wrap border-t border-chess-border">
                         {review.rawThinking}
                       </pre>
                     )}
@@ -318,8 +353,60 @@ export const GameReviewOverlay: React.FC<GameReviewOverlayProps> = ({
                 )}
               </div>
 
-              {/* Anti-Hack Radar */}
-              <div className="lg:col-span-5 flex flex-col gap-3">
+              {/* Right Column: Chess.com Move Scorecard + Anti-Hack Radar */}
+              <div className="lg:col-span-5 flex flex-col gap-4">
+                {/* Chess.com Style Move Scorecard Table */}
+                <div className="bg-chess-surface border border-chess-border rounded-xl p-4 flex flex-col gap-2">
+                  <div className="flex items-center justify-between mb-1">
+                    <h3 className="text-xs font-extrabold uppercase tracking-wider text-chess-muted">
+                      Move Scorecard
+                    </h3>
+                    <span className="text-[11px] font-mono text-chess-muted">
+                      {review.moves.length} blocks
+                    </span>
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    {MOVE_CLASSIFICATIONS.map((k) => {
+                      const count = review.moveCounts[k] ?? 0;
+                      const meta = MOVE_META[k];
+                      const pct = Math.round((count / totalMoves) * 100);
+                      return (
+                        <div
+                          key={k}
+                          className={`flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg bg-chess-bg/70 ${
+                            count === 0 ? 'opacity-45' : ''
+                          }`}
+                        >
+                          <MoveBadge
+                            classification={k}
+                            size="xs"
+                            showLabel={false}
+                          />
+                          <span className="text-xs font-semibold text-chess-text w-24 shrink-0">
+                            {strings.moves[k].label}
+                          </span>
+                          <div className="flex-1 h-1.5 rounded-full bg-chess-elevated overflow-hidden">
+                            <div
+                              className="h-full rounded-full transition-all"
+                              style={{
+                                width: `${pct}%`,
+                                backgroundColor: meta.color,
+                              }}
+                            />
+                          </div>
+                          <span
+                            className="w-6 text-right text-xs font-mono font-extrabold"
+                            style={{ color: count > 0 ? meta.color : '#7d7870' }}
+                          >
+                            {count}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Anti-Hack Radar */}
                 <div className="bg-chess-surface border border-chess-border rounded-xl p-4 flex flex-col gap-3">
                   <div className="flex items-center gap-2">
                     {review.antiHackFindings.length > 0 ? (

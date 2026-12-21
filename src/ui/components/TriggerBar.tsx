@@ -1,11 +1,15 @@
 import React from 'react';
-import { Lock, Play, RefreshCw, Settings, AlertTriangle } from 'lucide-react';
-import type {
-  FairPlayVerdict,
-  GameReviewResult,
-  ReviewProgressEvent,
+import { Lock, Play, RefreshCw, Settings, AlertTriangle, ShieldCheck } from 'lucide-react';
+import {
+  MOVE_CLASSIFICATIONS,
+  MOVE_META,
+  type FairPlayVerdict,
+  type GameReviewResult,
+  type ReviewProgressEvent,
 } from '@/types/review';
 import type { I18nStrings } from '@/core/i18n';
+import { CoachAvatar } from './CoachAvatar';
+import { MoveBadge } from './MoveBadge';
 
 interface TriggerBarProps {
   fairPlay: FairPlayVerdict;
@@ -45,12 +49,13 @@ export const TriggerBar: React.FC<TriggerBarProps> = ({
         : strings.fairPlay.lockedPretestsOnly;
 
     return (
-      <div className="my-2.5 px-3.5 py-2 rounded-xl bg-chess-surface border border-chess-border text-chess-muted text-xs flex items-center justify-between gap-2 shadow-sm">
-        <span className="flex items-center gap-2 font-medium">
+      <div className="my-2.5 px-3.5 py-2.5 rounded-xl bg-chess-surface border border-chess-border text-chess-muted text-xs flex items-center justify-between gap-2 shadow-sm">
+        <span className="flex items-center gap-2 font-semibold">
           <Lock className="w-3.5 h-3.5 text-chess-inaccuracy shrink-0" />
           {lockText}
         </span>
-        <span className="text-[10px] uppercase tracking-wider font-bold text-chess-muted/80">
+        <span className="inline-flex items-center gap-1 text-[10px] uppercase tracking-wider font-bold text-chess-muted/80">
+          <ShieldCheck className="w-3 h-3 text-chess-brilliant" />
           {strings.fairPlay.zeroHintsBadge}
         </span>
       </div>
@@ -64,26 +69,59 @@ export const TriggerBar: React.FC<TriggerBarProps> = ({
     progress.stage !== 'error';
 
   return (
-    <div className="my-3 rounded-xl bg-chess-surface border border-chess-border shadow-md overflow-hidden">
+    <div className="my-3 rounded-xl bg-chess-surface border border-chess-border shadow-lg overflow-hidden">
+      {/* Subtle Chess.com emerald/teal accent line */}
+      <div className="h-[3px] w-full bg-gradient-to-r from-chess-accent via-chess-brilliant to-chess-great" />
+
       <div className="px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-lg bg-chess-accent/20 border border-chess-accent/40 flex items-center justify-center text-lg">
-            ♟️
-          </div>
-          <div className="flex flex-col">
-            <div className="flex items-center gap-2">
-              <span className="text-sm font-extrabold text-chess-text">
+        <div className="flex items-center gap-3 min-w-0">
+          <CoachAvatar accentColor="#81b64c" size={38} />
+          <div className="flex flex-col gap-0.5 min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-sm font-extrabold text-chess-text tracking-tight">
                 {strings.appName}
               </span>
-              <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-chess-bg border border-chess-border text-chess-muted">
+              <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-chess-bg border border-chess-border text-chess-muted">
+                <ShieldCheck className="w-3 h-3 text-chess-brilliant" />
                 {strings.fairPlay.zeroHintsBadge}
               </span>
             </div>
-            <span className="text-xs text-chess-muted">
-              {cachedReview
-                ? `${strings.overlay.accuracy}: ${cachedReview.accuracy.toFixed(1)}% · ${cachedReview.performance.rating} (${cachedReview.performance.rankTitle}) · ${cachedReview.modelUsed}`
-                : strings.tagline}
-            </span>
+
+            {cachedReview ? (
+              <div className="flex items-center gap-2 flex-wrap text-xs">
+                <span className="font-extrabold text-chess-best">
+                  {cachedReview.accuracy.toFixed(1)}%
+                </span>
+                <span className="text-chess-border">·</span>
+                <span
+                  className="font-bold"
+                  style={{ color: cachedReview.performance.rankColor }}
+                >
+                  {cachedReview.performance.rating} ({cachedReview.performance.rankTitle})
+                </span>
+                <span className="text-chess-border">·</span>
+                <div className="inline-flex items-center gap-1">
+                  {MOVE_CLASSIFICATIONS.filter(
+                    (k) => (cachedReview.moveCounts[k] ?? 0) > 0,
+                  )
+                    .slice(0, 4)
+                    .map((k) => (
+                      <span
+                        key={k}
+                        className="inline-flex items-center gap-0.5 text-[10px] font-bold"
+                        style={{ color: MOVE_META[k].color }}
+                      >
+                        <MoveBadge classification={k} size="xs" showLabel={false} />
+                        {cachedReview.moveCounts[k]}
+                      </span>
+                    ))}
+                </div>
+              </div>
+            ) : (
+              <span className="text-xs text-chess-muted truncate">
+                {strings.tagline}
+              </span>
+            )}
           </div>
         </div>
 
@@ -93,10 +131,10 @@ export const TriggerBar: React.FC<TriggerBarProps> = ({
               <button
                 type="button"
                 onClick={onOpenOverlay}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-chess-accent hover:brightness-110 text-white text-xs font-extrabold shadow transition cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-chess-accent hover:brightness-110 text-white text-xs font-extrabold shadow-md transition cursor-pointer"
               >
                 <Play className="w-3.5 h-3.5 fill-current" />
-                {strings.trigger.openCachedLabel} ({cachedReview.accuracy.toFixed(0)}%)
+                {strings.trigger.openCachedLabel}
               </button>
               <button
                 type="button"
@@ -112,7 +150,7 @@ export const TriggerBar: React.FC<TriggerBarProps> = ({
               type="button"
               disabled={isRunning}
               onClick={() => onStartReview(false)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-chess-accent hover:brightness-110 disabled:opacity-60 text-white text-xs font-extrabold shadow transition cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-chess-accent hover:brightness-110 disabled:opacity-60 text-white text-xs font-extrabold shadow-md transition cursor-pointer"
             >
               <Play className="w-3.5 h-3.5 fill-current" />
               {isRunning
@@ -134,17 +172,20 @@ export const TriggerBar: React.FC<TriggerBarProps> = ({
 
       {/* Live Progress Bar ("Local Stockfish Thinking...") */}
       {isRunning && progress && (
-        <div className="px-4 pb-3 pt-1 bg-chess-bg/60 border-t border-chess-border/70">
+        <div className="px-4 pb-3 pt-2 bg-[#1f1d1a] border-t border-chess-border/70">
           <div className="flex items-center justify-between text-xs mb-1.5">
-            <span className="text-chess-brilliant font-semibold">
+            <span className="text-chess-brilliant font-bold flex items-center gap-2">
+              <span className="inline-block w-2 h-2 rounded-full bg-chess-brilliant animate-pulse" />
               {progress.detail || strings.stages[progress.stage]}
             </span>
-            <span className="font-mono text-chess-muted">{progress.progress}%</span>
+            <span className="font-mono font-bold text-chess-muted">
+              {progress.progress}%
+            </span>
           </div>
-          <div className="w-full h-1.5 rounded-full bg-chess-elevated overflow-hidden">
+          <div className="w-full h-2 rounded-full bg-chess-elevated overflow-hidden">
             <div
-              className="h-full bg-gradient-to-r from-chess-accent to-chess-brilliant transition-all duration-300"
-              style={{ width: `${Math.max(6, progress.progress)}%` }}
+              className="h-full bg-gradient-to-r from-chess-accent via-chess-brilliant to-chess-great transition-all duration-300"
+              style={{ width: `${Math.max(8, progress.progress)}%` }}
             />
           </div>
         </div>

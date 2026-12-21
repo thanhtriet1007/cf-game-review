@@ -105,7 +105,15 @@ async function handleMessage(
         if (!msg.forceRefresh) {
           const existing = await getReview(msg.reviewKey);
           if (existing) {
-            return { ok: true, data: { review: existing } };
+            const cachedLines = (existing.submission.sourceCode ?? '')
+              .replace(/\r\n/g, '\n')
+              .split('\n').length;
+            const freshLines = (msg.submission.sourceCode ?? '')
+              .replace(/\r\n/g, '\n')
+              .split('\n').length;
+            if (!(cachedLines <= 1 && freshLines > 1)) {
+              return { ok: true, data: { review: existing } };
+            }
           }
         }
 

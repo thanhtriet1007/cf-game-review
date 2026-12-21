@@ -114,7 +114,16 @@ const SubmissionReviewApp: React.FC<SubmissionAppProps> = ({
       setFairPlay(verdict);
 
       if (verdict.allowed && cachedRes.ok && cachedRes.data) {
-        setCachedReview(cachedRes.data);
+        // Invalidate stale single-line cache if the live submission is multi-line
+        const cachedLines = (cachedRes.data.submission.sourceCode ?? '')
+          .replace(/\r\n/g, '\n')
+          .split('\n').length;
+        const freshLines = (submission.sourceCode ?? '')
+          .replace(/\r\n/g, '\n')
+          .split('\n').length;
+        if (!(cachedLines <= 1 && freshLines > 1)) {
+          setCachedReview(cachedRes.data);
+        }
       }
     }
 

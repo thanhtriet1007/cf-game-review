@@ -105,14 +105,59 @@ function parseMemoryBytes(text: string): number {
   return 0;
 }
 
+export function extractTextFromSourceElement(sourceEl: Element | null): string {
+  if (!sourceEl) return '';
+
+  // Case 1: Codeforces Google Code Prettify transforms <pre> into <ol class="linenums"><li>...</li></ol>
+  const listItems = sourceEl.querySelectorAll('ol.linenums > li, li');
+  if (listItems.length > 0) {
+    return Array.from(listItems)
+      .map((li) =>
+        (li.textContent ?? '')
+          .replace(/\u00a0/g, ' ')
+          .replace(/\r?\n/g, ''),
+      )
+      .join('\n');
+  }
+
+  // Case 2: <br>-separated lines inside <pre>
+  if (sourceEl.querySelector('br')) {
+    const clone = sourceEl.cloneNode(true) as Element;
+    clone.querySelectorAll('br').forEach((br) => {
+      br.replaceWith('\n');
+    });
+    return (clone.textContent ?? '')
+      .replace(/\r\n/g, '\n')
+      .replace(/\u00a0/g, ' ');
+  }
+
+  // Case 3: Raw <pre> text (e.g., fetched HTML before prettify runs)
+  return (sourceEl.textContent ?? '')
+    .replace(/\r\n/g, '\n')
+    .replace(/\u00a0/g, ' ');
+}
+
+export function extractSourceCodeFromDocument(doc: Document): string {
+  // Codeforces often keeps an untouched hidden copy element for the Copy button
+  const copyEl = doc.querySelector('#program-source-text-copy');
+  const copyText = (copyEl?.textContent ?? '')
+    .replace(/\r\n/g, '\n')
+    .replace(/\u00a0/g, ' ');
+  if (copyText.trim()) {
+    return copyText;
+  }
+
+  const sourceEl = doc.querySelector('#program-source-text');
+  return extractTextFromSourceElement(sourceEl);
+}
+
 export function extractSubmissionFromDocument(
   doc: Document,
   contestId: number,
   submissionId: number,
   isGym = false,
 ): { submission: SubmissionSnapshot; problemName: string; problemUrl?: string } | null {
-  const sourceEl = doc.querySelector('#program-source-text');
-  const sourceCode = sourceEl?.textContent ?? '';
+  const sourceCode = extractSourceCodeFromDocument(doc);
 
   // Submission info table (first data row inside .datatable table)
   const dataRow = doc.querySelector('.datatable table tr:nth-child(2)');
@@ -177,8 +222,8 @@ export function extractSubmissionFromDocument(
 export function extractSourceCodeFromHtml(html: string): string | null {
   const parser = new DOMParser();
   const doc = parser.parseFromString(html, 'text/html');
-  const el = doc.querySelector('#program-source-text');
-  return el?.textContent?.trim() ? el.textContent : null;
+  const code = extractSourceCodeFromDocument(doc);
+  return code.trim() ? code : null;
 }
 
 export function parseProblemHtml(
